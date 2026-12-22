@@ -243,14 +243,63 @@ async function evalPos(s,n,q){const L=legal(s);if(!L.length)return{cp:inCheck(s)
 const stat=()=>{};
 /* ---------- accounts / settings ---------- */
 let U=null,UN='',G=null,COL='w',sel=null,tg=[],view=null,tm=null,lt=0,A=null,vi=-1,TAB=0,pend=null,bq=0,AC=null;
-const ST=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const memStore=Object.create(null);
+const ST=(k,v)=>{
+  try{
+    if(v===undefined){const raw=localStorage.getItem(k);return raw===null?(memStore[k]??null):JSON.parse(raw)}
+    const raw=JSON.stringify(v);localStorage.setItem(k,raw);
+    const check=localStorage.getItem(k);
+    if(check!==raw)throw new Error('ذخیره‌سازی تأیید نشد');
+    memStore[k]=v;return v;
+  }catch(e){
+    if(v===undefined)return memStore[k]??null;
+    memStore[k]=v;return v;
+  }
+};
 const dflt=()=>({rating:1500,hist:[],set:{bg:'#ececec',lt:'#e0e0e0',dk:'#888888',ps:0,snd:1},rep:{},st:{tot:0,cap:0,chk:0,loss:0,n:0,mv:{p:0,n:0,b:0,r:0,q:0,k:0}},games:0});
-const sv=()=>ST('cx_a_'+UN,U);
-function renderAccounts(){const l=(ST('cx_names')||[]).filter(Boolean);$('accountList').innerHTML='';$('loginTitle').textContent=l.length?'انتخاب حساب':'ایجاد اولین حساب';$('loginHint').textContent=l.length?'برای ورود، روی نام حساب موردنظر بزن.':'برای شروع، نام حساب جدید را وارد کن.';l.forEach(n=>{const b=document.createElement('button');b.className='p';b.style.width='100%';b.style.margin='5px 0';b.textContent=n+' — ورود';b.onclick=()=>login(n);$('accountList').appendChild(b)});$('newAccountName').placeholder=l.length?'نام حساب جدید':'نام حساب اول';$('newAccountName').disabled=l.length>=2;$('newAccountName').nextElementSibling.disabled=l.length>=2;if(l.length>=2)$('loginHint').textContent='یکی از دو حساب ذخیره‌شده را انتخاب کن.'}
-function openAccount(nm){UN=nm;const d=dflt(),u=ST('cx_a_'+nm)||{};U=Object.assign(d,u);U.set=Object.assign(d.set,u.set||{});sv();$('lg').hidden=true;$('app').hidden=false;$('un').textContent='Chess Offline · '+nm;COL='w';G=null;A=null;view=null;msg('');applyS();hist();updYou();who();tab(0)}
+const sv=()=>{if(!UN||!U)return false;ST('cx_a_'+UN,U);return true};
+function accountNames(){const x=ST('cx_names');return Array.isArray(x)?x.filter(n=>typeof n==='string'&&n.trim()):[]}
+function renderAccounts(){
+  const l=accountNames(),box=$('accountList');box.innerHTML='';
+  $('loginTitle').textContent=l.length?'انتخاب حساب':'ایجاد اولین حساب';
+  $('loginHint').textContent=l.length?'برای ورود، روی نام حساب موردنظر بزن.':'برای شروع، نام حساب جدید را وارد کن.';
+  l.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='p';b.style.width='100%';b.style.margin='5px 0';b.textContent=n+' — ورود';b.addEventListener('click',()=>login(n));box.appendChild(b)});
+  $('newAccountName').placeholder=l.length?'نام حساب جدید':'نام حساب اول';
+  $('newAccountName').disabled=l.length>=2;
+  $('newAccountName').nextElementSibling.disabled=l.length>=2;
+  if(l.length>=2)$('loginHint').textContent='یکی از دو حساب ذخیره‌شده را انتخاب کن.';
+}
+function openAccount(nm){
+  try{
+    const name=String(nm||'').trim();if(!name)throw new Error('نام حساب خالی است');
+    UN=name;const d=dflt(),u=ST('cx_a_'+name)||{};
+    U=Object.assign(d,u);U.set=Object.assign(d.set,u.set||{});
+    sv();COL='w';G=null;A=null;view=null;
+    $('lg').hidden=true;$('app').hidden=false;$('un').textContent='Chess Offline · '+name;
+    msg('');applyS();hist();updYou();who();tab(0);
+  }catch(e){
+    $('app').hidden=true;$('lg').hidden=false;
+    $('loginHint').textContent='ورود انجام نشد: '+(e&&e.message?e.message:'خطای ناشناخته');
+  }
+}
 function login(nm){openAccount(nm)}
-function createAccount(){const nm=($('newAccountName').value||'').trim().slice(0,14);if(!nm)return;const l=(ST('cx_names')||[]).filter(Boolean);if(l.includes(nm)){msg('این نام قبلاً ساخته شده است؛ از فهرست انتخابش کن.');return}if(l.length>=2){renderAccounts();return}l.push(nm);ST('cx_names',l);ST('cx_a_'+nm,dflt());$('newAccountName').value='';openAccount(nm)}
-function logout(){clearInterval(tm);G=null;A=null;mn(0);$('app').hidden=true;$('lg').hidden=false;renderAccounts()}
+function createAccount(){
+  try{
+    const input=$('newAccountName'),nm=(input.value||'').trim().replace(/\\s+/g,' ').slice(0,14);
+    if(!nm){$('loginHint').textContent='ابتدا نام حساب را وارد کن.';input.focus();return}
+    const l=accountNames();
+    if(l.includes(nm)){ $('loginHint').textContent='این حساب از قبل وجود دارد؛ از فهرست روی نام آن بزن.';return}
+    if(l.length>=2){$('loginHint').textContent='حداکثر دو حساب می‌توانی بسازی.';renderAccounts();return}
+    const data=dflt();
+    ST('cx_a_'+nm,data);
+    const saved=ST('cx_a_'+nm);
+    if(!saved||typeof saved!=='object')throw new Error('ذخیره اطلاعات حساب ناموفق بود');
+    l.push(nm);ST('cx_names',l);
+    if(!accountNames().includes(nm))throw new Error('ذخیره فهرست حساب‌ها ناموفق بود');
+    input.value='';openAccount(nm);
+  }catch(e){$('loginHint').textContent='ساخت حساب ناموفق بود: '+(e&&e.message?e.message:'خطای ذخیره‌سازی')}
+}
+function logout(){clearInterval(tm);sv();G=null;A=null;mn(0);$('app').hidden=true;$('lg').hidden=false;renderAccounts()}
 function applyS(){const s=U.set,r=document.documentElement.style,h=s.bg.slice(1),Lm=(parseInt(h.slice(0,2),16)*.299+parseInt(h.slice(2,4),16)*.587+parseInt(h.slice(4,6),16)*.114)/255;
 r.setProperty('--bg',s.bg);r.setProperty('--fg',Lm>.5?'#222':'#eee');r.setProperty('--pn',Lm>.5?'#fff':'#2a2a2a');r.setProperty('--lt',s.lt);r.setProperty('--dk',s.dk);
 $('sBg').value=s.bg;$('sLt').value=s.lt;$('sDk').value=s.dk;$('sPs').value=s.ps;$('sTx').value=s.tx||0;$('sPt').value=s.pt||0;$('bd').className='tx'+(s.tx||0);document.body.className='pt'+(s.pt||0);$('sSn').checked=!!s.snd;ui()}
