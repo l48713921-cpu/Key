@@ -14,6 +14,8 @@ public class MainActivity extends Activity {
     getWindow().setStatusBarColor(0xFF101010);
     getWindow().setNavigationBarColor(0xFF101010);
     web = new WebView(this);
+    web.setFocusable(true);
+    web.setFocusableInTouchMode(true);
     web.setBackgroundColor(0xFF101010);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
@@ -29,6 +31,7 @@ public class MainActivity extends Activity {
       }
     });
     setContentView(web);
+    web.requestFocus();
     web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
   }
   @Override public void onBackPressed() {
