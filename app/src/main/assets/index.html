@@ -31,9 +31,9 @@ input[type=number],input[type=text],textarea{font:inherit;padding:8px;border-rad
 .tx1 .sq{background-image:repeating-linear-gradient(95deg,#0000 0 5px,#3a1d0028 5px 7px,#0000 7px 13px)}.tx2 .sq{background-image:linear-gradient(125deg,#fff5,#0000 30%,#fff3 48%,#0000 52%,#0002)}.tx3 .sq{border:2px outset #9996}
 .pt1{background-image:radial-gradient(#8885 1.5px,#0000 2px);background-size:18px 18px}.pt2{background-image:repeating-linear-gradient(45deg,#8882 0 10px,#0000 10px 20px)}.pt3{background-image:radial-gradient(circle at top,#fff5,#0000 60%)}
 </style></head><body>
-<div id="lg"><h3>ورود به حساب</h3><p>دو حساب جدا می‌توانی داشته باشی؛ تاریخچه و تنظیمات و ربات You هر حساب مخصوص خودش است.</p>
-<div class="row"><input id="n1" type="text" placeholder="نام حساب ۱" maxlength="14"><button class="p" onclick="login(1)">ورود</button></div>
-<div class="row"><input id="n2" type="text" placeholder="نام حساب ۲" maxlength="14"><button class="p" onclick="login(2)">ورود</button></div></div>
+<div id="lg"><h3 id="loginTitle">حساب‌های شطرنج</h3><p id="loginHint">برای شروع، نام حساب جدید را وارد کن.</p>
+<div id="accountList"></div>
+<div class="row"><input id="newAccountName" type="text" placeholder="نام حساب جدید" maxlength="14"><button class="p" onclick="createAccount()">ایجاد حساب</button></div></div>
 <div id="app" hidden>
 <div class="top"><button onclick="mn(1)">☰ منو</button><b id="un">Chess Offline</b></div>
 <div class="clk"><span class="who"><i id="av" class="av">♟️</i><span id="nT">ربات</span></span><b id="cT">--</b></div>
@@ -246,9 +246,11 @@ let U=null,UN='',G=null,COL='w',sel=null,tg=[],view=null,tm=null,lt=0,A=null,vi=
 const ST=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const dflt=()=>({rating:1500,hist:[],set:{bg:'#ececec',lt:'#e0e0e0',dk:'#888888',ps:0,snd:1},rep:{},st:{tot:0,cap:0,chk:0,loss:0,n:0,mv:{p:0,n:0,b:0,r:0,q:0,k:0}},games:0});
 const sv=()=>ST('cx_a_'+UN,U);
-function login(i){const nm=($('n'+i).value||'').trim().slice(0,14);if(!nm)return;UN=nm;const d=dflt(),u=ST('cx_a_'+nm)||{};U=Object.assign(d,u);U.set=Object.assign(d.set,u.set||{});const l=ST('cx_names')||['',''];l[i-1]=nm;ST('cx_names',l);sv();
-$('lg').hidden=true;$('app').hidden=false;$('un').textContent='Chess Offline · '+nm;COL='w';G=null;A=null;view=null;msg('');applyS();hist();updYou();who();tab(0)}
-function logout(){clearInterval(tm);G=null;A=null;mn(0);$('app').hidden=true;$('lg').hidden=false;const l=ST('cx_names')||['',''];$('n1').value=l[0];$('n2').value=l[1]}
+function renderAccounts(){const l=(ST('cx_names')||[]).filter(Boolean);$('accountList').innerHTML='';$('loginTitle').textContent=l.length?'انتخاب حساب':'ایجاد اولین حساب';$('loginHint').textContent=l.length?'برای ورود، روی نام حساب موردنظر بزن.':'برای شروع، نام حساب جدید را وارد کن.';l.forEach(n=>{const b=document.createElement('button');b.className='p';b.style.width='100%';b.style.margin='5px 0';b.textContent=n+' — ورود';b.onclick=()=>login(n);$('accountList').appendChild(b)});$('newAccountName').placeholder=l.length?'نام حساب جدید':'نام حساب اول';$('newAccountName').disabled=l.length>=2;$('newAccountName').nextElementSibling.disabled=l.length>=2;if(l.length>=2)$('loginHint').textContent='یکی از دو حساب ذخیره‌شده را انتخاب کن.'}
+function openAccount(nm){UN=nm;const d=dflt(),u=ST('cx_a_'+nm)||{};U=Object.assign(d,u);U.set=Object.assign(d.set,u.set||{});sv();$('lg').hidden=true;$('app').hidden=false;$('un').textContent='Chess Offline · '+nm;COL='w';G=null;A=null;view=null;msg('');applyS();hist();updYou();who();tab(0)}
+function login(nm){openAccount(nm)}
+function createAccount(){const nm=($('newAccountName').value||'').trim().slice(0,14);if(!nm)return;const l=(ST('cx_names')||[]).filter(Boolean);if(l.includes(nm)){msg('این نام قبلاً ساخته شده است؛ از فهرست انتخابش کن.');return}if(l.length>=2){renderAccounts();return}l.push(nm);ST('cx_names',l);ST('cx_a_'+nm,dflt());$('newAccountName').value='';openAccount(nm)}
+function logout(){clearInterval(tm);G=null;A=null;mn(0);$('app').hidden=true;$('lg').hidden=false;renderAccounts()}
 function applyS(){const s=U.set,r=document.documentElement.style,h=s.bg.slice(1),Lm=(parseInt(h.slice(0,2),16)*.299+parseInt(h.slice(2,4),16)*.587+parseInt(h.slice(4,6),16)*.114)/255;
 r.setProperty('--bg',s.bg);r.setProperty('--fg',Lm>.5?'#222':'#eee');r.setProperty('--pn',Lm>.5?'#fff':'#2a2a2a');r.setProperty('--lt',s.lt);r.setProperty('--dk',s.dk);
 $('sBg').value=s.bg;$('sLt').value=s.lt;$('sDk').value=s.dk;$('sPs').value=s.ps;$('sTx').value=s.tx||0;$('sPt').value=s.pt||0;$('bd').className='tx'+(s.tx||0);document.body.className='pt'+(s.pt||0);$('sSn').checked=!!s.snd;ui()}
@@ -391,7 +393,7 @@ const pts=[0].concat(o.map(x=>x.w)),pl=pts.map((v,i)=>(i*300/Math.max(1,pts.leng
 e.innerHTML='<p id="es"></p><div class="h"><span>دقت سفید: <b>'+ac[0]+'٪</b></span><span>دقت سیاه: <b>'+ac[1]+'٪</b></span></div><svg viewBox="0 0 300 60" style="width:100%;height:60px;background:var(--pn);border-radius:8px"><line x1="0" x2="300" y1="30" y2="30" stroke="#888" stroke-dasharray="3"/><polyline fill="none" stroke="#4a9a3f" stroke-width="2" points="'+pl+'"/></svg><div class="lg">!! درخشان · ! عالی · ★ بهترین · ✓ خوب · 📖 کتاب · ?! نادقیق · ? اشتباه · ?? اشتباه فاحش</div><div id="ad" class="h">روی یک حرکت بزن</div><div class="mv" id="al"></div>';stat();
 const l=$('al');o.forEach((x,i)=>{if(i%2==0)l.insertAdjacentHTML('beforeend','<i>'+(i/2+1)+'.</i>');const sp=document.createElement('span');sp.innerHTML=x.x+'<b class="bj" style="background:'+x.k[1]+'">'+x.k[0]+'</b>';
 sp.onclick=()=>selA(i);l.appendChild(sp)})}
-{const l=ST('cx_names')||['',''];$('n1').value=l[0]||'';$('n2').value=l[1]||''}
+renderAccounts();
 
 
 </script></body></html>
