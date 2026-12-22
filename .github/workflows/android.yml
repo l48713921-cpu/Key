@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,23 +15,25 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools, platforms;android-35, build-tools;35.0.0'
+          accept-android-sdk-licenses: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - name: Install Stockfish 19 WASM engine
         run: |
           npm pack stockfish@19.0.0
-          mkdir -p /tmp/sf
+          mkdir -p /tmp/sf app/src/main/assets
           tar -xzf stockfish-19.0.0.tgz -C /tmp/sf
-          mkdir -p app/src/main/assets
           cp /tmp/sf/package/bin/stockfish-19-lite-single.js app/src/main/assets/
           cp /tmp/sf/package/bin/stockfish-19-lite-single.wasm app/src/main/assets/
-      - name: Restore chess app and icon assets
+      - name: Add app icon
         run: |
-          mkdir -p app/src/main/assets app/src/main/res/drawable-nodpi app/src/main/res/mipmap-anydpi-v26
-          base64 -d app/src/main/assets/chess.html.gz.b64 | gzip -d > app/src/main/assets/index.html
-          base64 -d app/src/main/res/drawable-nodpi/chess_icon.jpg.b64 > app/src/main/res/drawable-nodpi/chess_icon.jpg
-          rm app/src/main/assets/chess.html.gz.b64 app/src/main/res/drawable-nodpi/chess_icon.jpg.b64
+          mkdir -p app/src/main/res/drawable
       - name: Build APK
         run: gradle --no-daemon assembleDebug
       - name: Prepare APK
