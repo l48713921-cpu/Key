@@ -16,7 +16,10 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools, platforms;android-35, build-tools;35.0.0'
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
           accept-android-sdk-licenses: true
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -31,9 +34,6 @@ jobs:
           tar -xzf stockfish-19.0.0.tgz -C /tmp/sf
           cp /tmp/sf/package/bin/stockfish-19-lite-single.js app/src/main/assets/
           cp /tmp/sf/package/bin/stockfish-19-lite-single.wasm app/src/main/assets/
-      - name: Add app icon
-        run: |
-          mkdir -p app/src/main/res/drawable
       - name: Build APK
         run: gradle --no-daemon assembleDebug
       - name: Prepare APK
